@@ -751,7 +751,7 @@ function App() {
       visible,
       [appID, search, status, method, inactive].join("|"),
     ),
-    runPage = usePaged(shownRuns, [appID, method, date].join("|"), 24),
+    runPage = usePaged(shownRuns, [appID, method, date].join("|")),
     resultPage = usePaged(runResults, [run?.id, resultStatus].join("|"));
   return (
     <div className="layout">
@@ -1104,7 +1104,11 @@ function App() {
                           </div>
                         )}
                       </div>
-                      <Pager p={casePage} label="テスト項目のページ" target="case-list" />
+                      <Pager
+                        p={casePage}
+                        label="テスト項目のページ"
+                        target="case-list"
+                      />
                     </>
                   ) : (
                     <>
@@ -1130,44 +1134,80 @@ function App() {
                           ))}
                         </select>
                       </div>
-                      <div className="run-grid" id="run-list">
-                        {runPage.rows.map((r) => (
-                            <button
-                              className={
-                                "run-card " + (run?.id === r.id ? "chosen" : "")
-                              }
-                              key={r.id}
-                              onClick={() => void act(() => openRun(r.id))}
-                            >
-                              <strong>
-                                実行 #{r.id}{" "}
-                                <span className="pill">
-                                  {r.run_type === "manual" ? "手動" : "自動"}
-                                </span>
-                              </strong>
-                              <span>{stamp(r.started_at)}</span>
-                              <small>
-                                {r.app_version || "版未設定"} ·{" "}
-                                {r.device_name || "端末未設定"} ·{" "}
-                                {r.result_count}
-                                項目
-                              </small>
-                            </button>
-                          ))}
+                      <div className="table-wrap" id="run-list">
+                        <table className="run-table">
+                          <thead>
+                            <tr>
+                              <th>実行</th>
+                              <th>方法</th>
+                              <th>開始日時</th>
+                              <th>実行者</th>
+                              <th>端末 / Android</th>
+                              <th>アプリ版</th>
+                              <th className="num">項目数</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {runPage.rows.map((r) => (
+                              <tr
+                                key={r.id}
+                                className={run?.id === r.id ? "chosen" : ""}
+                                aria-selected={run?.id === r.id}
+                                onClick={() => void act(() => openRun(r.id))}
+                              >
+                                <td>
+                                  <button
+                                    className="text title"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      void act(() => openRun(r.id));
+                                    }}
+                                  >
+                                    実行 #{r.id}
+                                  </button>
+                                </td>
+                                <td>
+                                  <span className="pill">
+                                    {r.run_type === "manual" ? "手動" : "自動"}
+                                  </span>
+                                </td>
+                                <td>{stamp(r.started_at)}</td>
+                                <td>
+                                  {r.executed_by || (
+                                    <span className="muted">—</span>
+                                  )}
+                                </td>
+                                <td>
+                                  {r.device_name || (
+                                    <span className="muted">—</span>
+                                  )}
+                                  {r.android_version && (
+                                    <small>Android {r.android_version}</small>
+                                  )}
+                                </td>
+                                <td>
+                                  {r.app_version || (
+                                    <span className="muted">—</span>
+                                  )}
+                                </td>
+                                <td className="num">{r.result_count}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        {!shownRuns.length && (
+                          <div className="empty">
+                            {runs.length
+                              ? "該当する実行がありません。"
+                              : "実行履歴はまだありません。"}
+                          </div>
+                        )}
                       </div>
-                      {!shownRuns.length && (
-                        <div className="empty">
-                          {runs.length
-                            ? "該当する実行がありません。"
-                            : "実行履歴はまだありません。"}
-                        </div>
-                      )}
                       <Pager
                         p={runPage}
                         label="実行履歴のページ"
                         target="run-list"
                         unit="回"
-                        sizes={[24, 48, 96]}
                       />
                       {run && (
                         <section className="run-detail">
@@ -1203,7 +1243,9 @@ function App() {
                             </select>
                           </div>
                           {!runResults.length && (
-                            <div className="empty">該当する結果がありません。</div>
+                            <div className="empty">
+                              該当する結果がありません。
+                            </div>
                           )}
                           {resultPage.rows.map((r: Row) => (
                             <article
