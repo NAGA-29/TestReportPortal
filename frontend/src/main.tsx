@@ -383,6 +383,11 @@ function usePaged<T>(items: T[], resetKey: string, initialSize = 20) {
   useEffect(() => setPage(1), [resetKey, size]);
   const pages = Math.max(1, Math.ceil(items.length / size)),
     current = Math.min(page, pages);
+  // Keep the stored page in step when the list shrinks, so a later addition
+  // does not jump back to a page the user is no longer on.
+  useEffect(() => {
+    if (page > pages) setPage(pages);
+  }, [page, pages]);
   return {
     rows: items.slice((current - 1) * size, current * size),
     page: current,
