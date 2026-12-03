@@ -907,3 +907,50 @@ summary {
     position: static;
   }
 }
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  font-size: 12px;
+  color: #64796c;
+}
+.pager-pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pager-pages button {
+  min-width: 32px;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.pager-pages button.selected {
+  border-color: #398765;
+  background: #246d51;
+  color: #fff;
+}
+.pager-gap {
+  padding: 0 4px;
+  color: #8b9b90;
+}
+.pager-size {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pager-size select {
+  font-size: 12px;
+}
+#case-list,
+#run-list,
+#result-list {
+  scroll-margin-top: 16px;
+}
+@media (max-width: 720px) {
+  .pager {
+    justify-content: center;
+  }
+}

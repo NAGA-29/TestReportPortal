@@ -375,6 +375,109 @@ function ImportDialog({
     </div>
   );
 }
+const pageSizes = [20, 50, 100];
+// Client-side paging: keeps long lists (test cases, runs, results) to a readable length.
+function usePaged<T>(items: T[], resetKey: string, initialSize = 20) {
+  const [page, setPage] = useState(1),
+    [size, setSize] = useState(initialSize);
+  useEffect(() => setPage(1), [resetKey, size]);
+  const pages = Math.max(1, Math.ceil(items.length / size)),
+    current = Math.min(page, pages);
+  return {
+    rows: items.slice((current - 1) * size, current * size),
+    page: current,
+    pages,
+    size,
+    total: items.length,
+    setPage,
+    setSize,
+  };
+}
+function pageList(page: number, pages: number): (number | "…")[] {
+  const keep = new Set([1, pages, page - 1, page, page + 1]);
+  const out: (number | "…")[] = [];
+  for (let i = 1; i <= pages; i++) {
+    if (keep.has(i)) out.push(i);
+    else if (out[out.length - 1] !== "…") out.push("…");
+  }
+  return out;
+}
+function Pager({
+  p,
+  label,
+  target,
+  unit = "件",
+}: {
+  p: ReturnType<typeof usePaged<unknown>>;
+  label: string;
+  /** id of the list's top; it is scrolled into view when the page changes. */
+  target: string;
+  unit?: string;
+}) {
+  if (!p.total) return null;
+  const go = (n: number) => {
+    p.setPage(n);
+    document
+      .getElementById(target)
+      ?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+  const from = (p.page - 1) * p.size + 1,
+    to = Math.min(p.page * p.size, p.total);
+  return (
+    <nav className="pager" aria-label={label}>
+      <span className="pager-info">
+        {p.total}
+        {unit}中 {from}–{to}
+        {unit}
+      </span>
+      <div className="pager-pages">
+        <button
+          disabled={p.page <= 1}
+          onClick={() => go(p.page - 1)}
+          aria-label="前のページ"
+        >
+          ‹
+        </button>
+        {pageList(p.page, p.pages).map((n, i) =>
+          n === "…" ? (
+            <span key={"gap" + i} className="pager-gap">
+              …
+            </span>
+          ) : (
+            <button
+              key={n}
+              className={n === p.page ? "selected" : ""}
+              aria-current={n === p.page ? "page" : undefined}
+              onClick={() => go(n)}
+            >
+              {n}
+            </button>
+          ),
+        )}
+        <button
+          disabled={p.page >= p.pages}
+          onClick={() => go(p.page + 1)}
+          aria-label="次のページ"
+        >
+          ›
+        </button>
+      </div>
+      <label className="pager-size">
+        表示件数
+        <select
+          value={p.size}
+          onChange={(e) => p.setSize(Number(e.target.value))}
+        >
+          {pageSizes.map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </label>
+    </nav>
+  );
+}
 function App() {
   const [apps, A] = useState<Row[]>([]),
     [appID, ID] = useState(0),
@@ -387,6 +490,7 @@ function App() {
     [method, Method] = useState(""),
     [date, DateFilter] = useState(""),
     [inactive, Inactive] = useState(false),
+    [resultStatus, ResultStatus] = useState(""),
     [error, ErrorMsg] = useState(""),
     [busy, Busy] = useState(false);
   const [modal, Modal] = useState<{
@@ -633,6 +737,20 @@ function App() {
       (!status || (c.recent_results[0]?.status || "not_run") === status) &&
       (!method || c.test_type === method || c.test_type === "both"),
   );
+  const shownRuns = runs.filter(
+    (r) =>
+      (!method || r.run_type === method) &&
+      (!date || new Date(r.started_at).toLocaleDateString("sv-SE") === date),
+  );
+  const runResults: Row[] = (run?.results || []).filter(
+    (r: Row) => !resultStatus || r.status === resultStatus,
+  );
+  const casePage = usePaged(
+      visible,
+      [appID, search, status, method, inactive].join("|"),
+    ),
+    runPage = usePaged(shownRuns, [appID, method, date].join("|"), 24),
+    resultPage = usePaged(runResults, [run?.id, resultStatus].join("|"));
   return (
     <div className="layout">
       <aside>
@@ -845,7 +963,7 @@ function App() {
                           無効な項目も表示
                         </label>
                       </div>
-                      <div className="table-wrap">
+                      <div className="table-wrap" id="case-list">
                         <table>
                           <thead>
                             <tr>
@@ -858,7 +976,7 @@ function App() {
                             </tr>
                           </thead>
                           <tbody>
-                            {visible.map((c) => (
+                            {casePage.rows.map((c) => (
                               <tr
                                 key={c.id}
                                 className={!c.is_active ? "inactive" : ""}
@@ -984,6 +1102,7 @@ function App() {
                           </div>
                         )}
                       </div>
+                      <Pager p={casePage} label="テスト項目のページ" target="case-list" />
                     </>
                   ) : (
                     <>
@@ -1009,17 +1128,8 @@ function App() {
                           ))}
                         </select>
                       </div>
-                      <div className="run-grid">
-                        {runs
-                          .filter(
-                            (r) =>
-                              (!method || r.run_type === method) &&
-                              (!date ||
-                                new Date(r.started_at).toLocaleDateString(
-                                  "sv-SE",
-                                ) === date),
-                          )
-                          .map((r) => (
+                      <div className="run-grid" id="run-list">
+                        {runPage.rows.map((r) => (
                             <button
                               className={
                                 "run-card " + (run?.id === r.id ? "chosen" : "")
@@ -1043,9 +1153,19 @@ function App() {
                             </button>
                           ))}
                       </div>
-                      {!runs.length && (
-                        <div className="empty">実行履歴はまだありません。</div>
+                      {!shownRuns.length && (
+                        <div className="empty">
+                          {runs.length
+                            ? "該当する実行がありません。"
+                            : "実行履歴はまだありません。"}
+                        </div>
                       )}
+                      <Pager
+                        p={runPage}
+                        label="実行履歴のページ"
+                        target="run-list"
+                        unit="回"
+                      />
                       {run && (
                         <section className="run-detail">
                           <h2>実行 #{run.id}</h2>
@@ -1057,7 +1177,32 @@ function App() {
                             {run.app_version || "—"}
                           </p>
                           <p>{run.notes}</p>
-                          {run.results.map((r: Row) => (
+                          <div className="filters" id="result-list">
+                            <select
+                              aria-label="実行結果を絞り込み"
+                              value={resultStatus}
+                              onChange={(e) => ResultStatus(e.target.value)}
+                            >
+                              <option value="">
+                                すべての結果（{run.results.length}）
+                              </option>
+                              {Object.entries(statuses).map(([k, v]) => (
+                                <option key={k} value={k}>
+                                  {v}（
+                                  {
+                                    run.results.filter(
+                                      (r: Row) => r.status === k,
+                                    ).length
+                                  }
+                                  ）
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          {!runResults.length && (
+                            <div className="empty">該当する結果がありません。</div>
+                          )}
+                          {resultPage.rows.map((r: Row) => (
                             <article
                               className={"result " + r.status}
                               key={r.id}
@@ -1147,6 +1292,11 @@ function App() {
                               </div>
                             </article>
                           ))}
+                          <Pager
+                            p={resultPage}
+                            label="実行結果のページ"
+                            target="result-list"
+                          />
                         </section>
                       )}
                     </>
