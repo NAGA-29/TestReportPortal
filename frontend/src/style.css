@@ -438,27 +438,21 @@ footer {
   color: #b1463f;
   font-size: 12px;
 }
-.run-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 12px;
+.run-table tbody tr {
+  cursor: pointer;
 }
-.run-card {
-  text-align: left;
-  display: grid;
-  gap: 12px;
-  padding: 20px;
+.run-table tbody tr:hover {
+  background: #f7faf8;
 }
-.run-card span {
-  font-size: 12px;
-  color: #718376;
-}
-.run-card small {
-  color: #8a9a8f;
-}
-.run-card.chosen {
-  border-color: #398765;
+.run-table tbody tr.chosen {
   background: #f0f8f3;
+  box-shadow: inset 3px 0 0 #398765;
+}
+.run-table .pill {
+  margin-left: 0;
+}
+.run-table .num {
+  text-align: right;
 }
 .pill {
   font-size: 10px !important;
@@ -905,5 +899,52 @@ summary {
   }
   .docs-toc {
     position: static;
+  }
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  font-size: 12px;
+  color: #64796c;
+}
+.pager-pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pager-pages button {
+  min-width: 32px;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.pager-pages button.selected {
+  border-color: #398765;
+  background: #246d51;
+  color: #fff;
+}
+.pager-gap {
+  padding: 0 4px;
+  color: #8b9b90;
+}
+.pager-size {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pager-size select {
+  font-size: 12px;
+}
+#case-list,
+#run-list,
+#result-list {
+  scroll-margin-top: 16px;
+}
+@media (max-width: 720px) {
+  .pager {
+    justify-content: center;
   }
 }
