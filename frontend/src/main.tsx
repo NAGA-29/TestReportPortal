@@ -407,12 +407,14 @@ function Pager({
   label,
   target,
   unit = "件",
+  sizes = pageSizes,
 }: {
   p: ReturnType<typeof usePaged<unknown>>;
   label: string;
   /** id of the list's top; it is scrolled into view when the page changes. */
   target: string;
   unit?: string;
+  sizes?: number[];
 }) {
   if (!p.total) return null;
   const go = (n: number) => {
@@ -468,7 +470,7 @@ function Pager({
           value={p.size}
           onChange={(e) => p.setSize(Number(e.target.value))}
         >
-          {pageSizes.map((n) => (
+          {sizes.map((n) => (
             <option key={n} value={n}>
               {n}
             </option>
@@ -1165,6 +1167,7 @@ function App() {
                         label="実行履歴のページ"
                         target="run-list"
                         unit="回"
+                        sizes={[24, 48, 96]}
                       />
                       {run && (
                         <section className="run-detail">
